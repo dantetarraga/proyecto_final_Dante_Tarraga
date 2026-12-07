@@ -25,22 +25,22 @@ const mockPort = server.address().port;
 
 function writeClassReport(summary) {
   const executions = [...new Map(summary.run.executions.map(ex => [ex.cursor.ref, ex])).values()];
-  const filas = executions.flatMap(ex => (ex.assertions || []).map(a => ({
+  const rows = executions.flatMap(ex => (ex.assertions || []).map(a => ({
     request: ex.item.name,
-    prueba: a.assertion,
-    estado: a.error ? 'FALLÓ' : 'PASÓ',
-    detalle: a.error ? a.error.message : '',
+    test: a.assertion,
+    status: a.error ? 'FALLÓ' : 'PASÓ',
+    detail: a.error ? a.error.message : '',
   })));
-  const pasaron = filas.filter(f => f.estado === 'PASÓ').length;
-  const texto = [
+  const passed = rows.filter(r => r.status === 'PASÓ').length;
+  const text = [
     `Reporte de pruebas · ${new Date().toLocaleString()}`,
-    `Pruebas: ${filas.length} · Pasaron: ${pasaron} · Fallaron: ${filas.length - pasaron}`,
+    `Pruebas: ${rows.length} · Pasaron: ${passed} · Fallaron: ${rows.length - passed}`,
     '',
-    ...filas.map(f => `${f.estado}: ${f.request} | ${f.prueba}${f.detalle ? ` → ${f.detalle}` : ''}`),
+    ...rows.map(r => `${r.status}: ${r.request} | ${r.test}${r.detail ? ` → ${r.detail}` : ''}`),
   ].join('\n');
   mkdirSync('reports/api', { recursive: true });
-  writeFileSync('reports/api/reporte-pruebas.txt', `${texto}\n`);
-  console.log(`Reporte de pruebas: ${pasaron} de ${filas.length} pasaron (reports/api/reporte-pruebas.txt)`);
+  writeFileSync('reports/api/reporte-pruebas.txt', `${text}\n`);
+  console.log(`Reporte de pruebas: ${passed} de ${rows.length} pasaron (reports/api/reporte-pruebas.txt)`);
 }
 
 newman.run({

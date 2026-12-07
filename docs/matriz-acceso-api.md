@@ -27,7 +27,13 @@ El cliente se registra en cada corrida porque las cuentas de ejemplo (`customer@
 | Reporte de ventas | `GET /reports/total-sales-of-years` | ⛔ 401 | ⛔ 403 | ✅ 200 |
 | Eliminar marca | `DELETE /brands/{id}` | ⛔ 401 | ⛔ 403 | ✅ 204 |
 
-Cada celda es un request con su prueba en la colección (`Roles/Invitado`, `Roles/Cliente`, `Roles/Administrador`). La carpeta `Roles/00 Preparación` crea la marca que se intenta borrar y elige una factura de otro usuario.
+La colección prueba 10 de estas celdas (máximo 10 requests en la carpeta **Roles**):
+
+- `Roles/Invitado`: ver catálogo (200), ver perfil (401) y listar facturas (401).
+- `Roles/Cliente`: ver perfil (200), listar facturas (solo las suyas), listar usuarios (401/403) y reporte de ventas (401/403).
+- `Roles/Administrador`: listar usuarios (200), listar facturas (de varios usuarios) y reporte de ventas (200).
+
+El resto de la matriz se verificó a mano y queda como referencia.
 
 ## Desviaciones encontradas
 
@@ -47,4 +53,3 @@ Comportamientos de la API que no siguen la matriz o el contrato OpenAPI 5.0.0. N
 
 - Toolshop reinicia su base de datos **cada hora en punto**: borra lo creado y regenera los ids. `npm run test:api` no arranca entre el minuto 56 y el minuto 5; espera al minuto 6.
 - Los tokens duran 5 minutos. El script de la colección vuelve a iniciar sesión cuando faltan menos de 60 s.
-- La búsqueda (`/brands/search`, `/categories/search`, `/users/search`, `/invoices/search`) a veces no devuelve un registro recién creado. Esos requests se reintentan hasta 4 veces con 2 s de espera (`postman.setNextRequest`).
