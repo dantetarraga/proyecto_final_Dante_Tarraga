@@ -1,0 +1,3518 @@
+{
+  "info": {
+    "_postman_id": "e49ddaf6-976e-43a6-833d-afa4a3847f69",
+    "name": "proyecto_final_Dante_Tarraga - Toolshop API",
+    "description": "Pruebas de API sobre Toolshop (Practice Software Testing, contrato OpenAPI 5.0.0). Estructura: Reporte (iniciar y mostrar), Flujos por API (10 requests en 8 carpetas), Roles (10), Flujo encadenado (10) y Esquema (10 endpoints y 10 mocks). Los requests se nombran MÉTODO recurso – caso – código esperado. Cada prueba se anota en el reporte con check(); la carpeta 99 lo muestra en Visualization. Se corre con npm run test:api, que además deja el reporte de Newman en reports/api.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+          "if (!pm.request.url.toString().startsWith(pm.variables.get('mockUrl'))) {",
+          "    const base = pm.variables.get('baseUrl');",
+          "    const vars = pm.collectionVariables;",
+          "    const fresh = role => Number(vars.get(role + 'TokenExp') || 0) > Date.now();",
+          "    const post = (path, body, cb) => pm.sendRequest({",
+          "        url: base + path,",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json', Accept: 'application/json' },",
+          "        body: { mode: 'raw', raw: JSON.stringify(body) }",
+          "    }, (err, res) => cb(err ? null : res));",
+          "    const login = (role, email, password, cb) => post('/users/login', { email, password }, res => {",
+          "        const ok = Boolean(res) && res.code === 200;",
+          "        if (ok) {",
+          "            vars.set(role + 'Token', res.json().access_token);",
+          "            vars.set(role + 'TokenExp', Date.now() + 240000);",
+          "        }",
+          "        cb(ok);",
+          "    });",
+          "    const registerCustomer = () => {",
+          "        const email = 'qa.cliente.' + Date.now() + '@example.com';",
+          "        post('/users/register', {",
+          "            first_name: 'Cliente', last_name: 'QA', email, password: pm.variables.get('customerPassword'),",
+          "            dob: '1995-05-20', phone: '987654321',",
+          "            address: { street: 'Av. Arequipa 123', city: 'Lima', state: 'Lima', country: 'PE', postal_code: '15001' }",
+          "        }, res => {",
+          "            if (res && res.code === 201) {",
+          "                vars.set('customerEmail', email);",
+          "                vars.set('customerId', res.json().id);",
+          "            }",
+          "            login('customer', email, pm.variables.get('customerPassword'), () => {});",
+          "        });",
+          "    };",
+          "    if (!fresh('admin')) login('admin', pm.variables.get('adminEmail'), pm.variables.get('adminPassword'), () => {});",
+          "    if (!fresh('customer')) {",
+          "        const email = vars.get('customerEmail');",
+          "        if (email) login('customer', email, pm.variables.get('customerPassword'), ok => { if (!ok) registerCustomer(); });",
+          "        else registerCustomer();",
+          "    }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "adminTokenExp",
+      "value": "0"
+    },
+    {
+      "key": "customerToken",
+      "value": ""
+    },
+    {
+      "key": "customerTokenExp",
+      "value": "0"
+    },
+    {
+      "key": "customerEmail",
+      "value": ""
+    },
+    {
+      "key": "customerId",
+      "value": ""
+    },
+    {
+      "key": "searchTries",
+      "value": "0"
+    },
+    {
+      "key": "report",
+      "value": "[]"
+    },
+    {
+      "key": "schemaError",
+      "value": "{\"type\":\"object\",\"required\":[\"message\"],\"properties\":{\"message\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaToken",
+      "value": "{\"type\":\"object\",\"required\":[\"access_token\",\"token_type\",\"expires_in\"],\"properties\":{\"access_token\":{\"type\":\"string\"},\"token_type\":{\"type\":\"string\"},\"expires_in\":{\"type\":\"number\"}}}"
+    },
+    {
+      "key": "schemaCategoryTree",
+      "value": "{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\",\"parent_id\",\"sub_categories\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"},\"parent_id\":{\"type\":[\"string\",\"null\"]},\"sub_categories\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\",\"parent_id\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"},\"parent_id\":{\"type\":[\"string\",\"null\"]}}}}}}}"
+    },
+    {
+      "key": "schemaImages",
+      "value": "{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\",\"required\":[\"id\",\"file_name\",\"title\",\"by_name\",\"source_name\"],\"properties\":{\"id\":{\"type\":\"string\"},\"file_name\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"by_name\":{\"type\":\"string\"},\"source_name\":{\"type\":\"string\"}}}}"
+    },
+    {
+      "key": "schemaBrands",
+      "value": "{\"type\":\"array\",\"minItems\":1,\"items\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"}}}}"
+    },
+    {
+      "key": "schemaProduct",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"name\",\"description\",\"price\",\"is_location_offer\",\"is_rental\",\"in_stock\",\"co2_rating\",\"brand\",\"category\",\"product_image\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"price\":{\"type\":\"number\"},\"is_location_offer\":{\"type\":\"boolean\"},\"is_rental\":{\"type\":\"boolean\"},\"in_stock\":{\"type\":\"boolean\"},\"co2_rating\":{\"type\":\"string\"},\"brand\":{\"type\":\"object\",\"required\":[\"id\",\"name\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"}}},\"category\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"}}},\"product_image\":{\"type\":\"object\",\"required\":[\"id\",\"file_name\",\"title\",\"by_name\",\"source_name\"],\"properties\":{\"id\":{\"type\":\"string\"},\"file_name\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"by_name\":{\"type\":\"string\"},\"source_name\":{\"type\":\"string\"}}}}}"
+    },
+    {
+      "key": "schemaProducts",
+      "value": "{\"type\":\"object\",\"required\":[\"current_page\",\"data\",\"last_page\",\"per_page\",\"total\"],\"properties\":{\"current_page\":{\"type\":\"integer\"},\"data\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"description\",\"price\",\"is_location_offer\",\"is_rental\",\"in_stock\",\"co2_rating\",\"brand\",\"category\",\"product_image\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"description\":{\"type\":\"string\"},\"price\":{\"type\":\"number\"},\"is_location_offer\":{\"type\":\"boolean\"},\"is_rental\":{\"type\":\"boolean\"},\"in_stock\":{\"type\":\"boolean\"},\"co2_rating\":{\"type\":\"string\"},\"brand\":{\"type\":\"object\",\"required\":[\"id\",\"name\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"}}},\"category\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"slug\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"slug\":{\"type\":\"string\"}}},\"product_image\":{\"type\":\"object\",\"required\":[\"id\",\"file_name\",\"title\",\"by_name\",\"source_name\"],\"properties\":{\"id\":{\"type\":\"string\"},\"file_name\":{\"type\":\"string\"},\"title\":{\"type\":\"string\"},\"by_name\":{\"type\":\"string\"},\"source_name\":{\"type\":\"string\"}}}}}},\"last_page\":{\"type\":\"integer\"},\"per_page\":{\"type\":\"integer\"},\"total\":{\"type\":\"integer\"}}}"
+    },
+    {
+      "key": "schemaUser",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"first_name\",\"last_name\",\"email\",\"dob\",\"phone\",\"totp_enabled\",\"created_at\",\"address\"],\"properties\":{\"id\":{\"type\":\"string\"},\"first_name\":{\"type\":\"string\"},\"last_name\":{\"type\":\"string\"},\"email\":{\"type\":\"string\"},\"dob\":{\"type\":\"string\"},\"phone\":{\"type\":[\"string\",\"null\"]},\"totp_enabled\":{\"type\":\"boolean\"},\"created_at\":{\"type\":\"string\"},\"address\":{\"type\":\"object\",\"required\":[\"street\",\"city\",\"state\",\"country\",\"postal_code\"],\"properties\":{\"street\":{\"type\":\"string\"},\"city\":{\"type\":\"string\"},\"state\":{\"type\":[\"string\",\"null\"]},\"country\":{\"type\":\"string\"},\"postal_code\":{\"type\":[\"string\",\"null\"]}}}}}"
+    },
+    {
+      "key": "schemaCart",
+      "value": "{\"type\":\"object\",\"required\":[\"id\"],\"properties\":{\"id\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaCartDetail",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"cart_items\"],\"properties\":{\"id\":{\"type\":\"string\"},\"cart_items\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"quantity\",\"cart_id\",\"product_id\",\"product\"],\"properties\":{\"id\":{\"type\":\"string\"},\"quantity\":{\"type\":\"integer\"},\"cart_id\":{\"type\":\"string\"},\"product_id\":{\"type\":\"string\"},\"product\":{\"type\":\"object\",\"required\":[\"id\",\"name\",\"price\"],\"properties\":{\"id\":{\"type\":\"string\"},\"name\":{\"type\":\"string\"},\"price\":{\"type\":\"number\"}}}}}}}}"
+    },
+    {
+      "key": "schemaInvoice",
+      "value": "{\"type\":\"object\",\"required\":[\"id\",\"invoice_number\",\"invoice_date\",\"status\",\"subtotal\",\"total\",\"billing_street\",\"billing_city\",\"billing_country\",\"billing_postal_code\"],\"properties\":{\"id\":{\"type\":\"string\"},\"invoice_number\":{\"type\":\"string\",\"pattern\":\"^INV-\\\\d+$\"},\"invoice_date\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"subtotal\":{\"type\":[\"number\",\"null\"]},\"total\":{\"type\":\"number\"},\"billing_street\":{\"type\":\"string\"},\"billing_city\":{\"type\":\"string\"},\"billing_country\":{\"type\":\"string\"},\"billing_postal_code\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaInvoices",
+      "value": "{\"type\":\"object\",\"required\":[\"current_page\",\"data\",\"last_page\",\"per_page\",\"total\"],\"properties\":{\"current_page\":{\"type\":\"integer\"},\"data\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"id\",\"invoice_number\",\"invoice_date\",\"status\",\"subtotal\",\"total\",\"billing_street\",\"billing_city\",\"billing_country\",\"billing_postal_code\"],\"properties\":{\"id\":{\"type\":\"string\"},\"invoice_number\":{\"type\":\"string\",\"pattern\":\"^INV-\\\\d+$\"},\"invoice_date\":{\"type\":\"string\"},\"status\":{\"type\":\"string\"},\"subtotal\":{\"type\":[\"number\",\"null\"]},\"total\":{\"type\":\"number\"},\"billing_street\":{\"type\":\"string\"},\"billing_city\":{\"type\":\"string\"},\"billing_country\":{\"type\":\"string\"},\"billing_postal_code\":{\"type\":\"string\"}}}},\"last_page\":{\"type\":\"integer\"},\"per_page\":{\"type\":\"integer\"},\"total\":{\"type\":\"integer\"}}}"
+    },
+    {
+      "key": "schemaPdfStatus",
+      "value": "{\"type\":\"object\",\"required\":[\"status\"],\"properties\":{\"status\":{\"type\":\"string\",\"enum\":[\"NOT_INITIATED\",\"INITIATED\",\"IN_PROGRESS\",\"COMPLETED\",\"FAILED\"]}}}"
+    },
+    {
+      "key": "schemaPayment",
+      "value": "{\"type\":\"object\",\"required\":[\"message\"],\"properties\":{\"message\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaSalesPerYear",
+      "value": "{\"type\":\"array\",\"items\":{\"type\":\"object\",\"required\":[\"year\",\"total\"],\"properties\":{\"year\":{\"type\":\"integer\"},\"total\":{\"type\":\"number\"}}}}"
+    },
+    {
+      "key": "schemaPostcode",
+      "value": "{\"type\":\"object\",\"required\":[\"street\",\"city\",\"state\",\"country\",\"postcode\"],\"properties\":{\"street\":{\"type\":\"string\"},\"city\":{\"type\":\"string\"},\"state\":{\"type\":\"string\"},\"country\":{\"type\":\"string\"},\"postcode\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaValidation",
+      "value": "{\"type\":\"object\",\"minProperties\":1,\"additionalProperties\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}}}"
+    },
+    {
+      "key": "schemaLocked",
+      "value": "{\"type\":\"object\",\"required\":[\"error\"],\"properties\":{\"error\":{\"type\":\"string\"}}}"
+    }
+  ],
+  "item": [
+    {
+      "name": "00 Reporte - iniciar",
+      "description": "Vacía el reporte antes de la corrida. npm run test:api la agrega siempre, aunque se corra una sola carpeta.",
+      "item": [
+        {
+          "name": "GET brands – Iniciar reporte – 200",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('report', '[]');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Flujos por API",
+      "description": "Una carpeta por API del contrato con sus requests y validaciones.",
+      "item": [
+        {
+          "name": "01 Users",
+          "description": "Registro e inicio de sesión de un usuario creado en la misma corrida.",
+          "item": [
+            {
+              "name": "POST users register – Registrar usuario – 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('userEmail', 'qa.usuario.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "",
+                      "      check('Responde 201', () => pm.response.to.have.status(201));",
+                      "      const user = pm.response.json();",
+                      "      check('Devuelve el correo registrado y un id', () => {",
+                      "          pm.expect(user.email).to.eql(pm.collectionVariables.get('userEmail'));",
+                      "          pm.expect(user.id).to.be.a('string').and.not.empty;",
+                      "      });",
+                      "      check('No expone la contraseña', () => pm.expect(user).to.not.have.property('password'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"first_name\": \"Usuario\",\n  \"last_name\": \"QA\",\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"dob\": \"1990-01-15\",\n  \"phone\": \"987654321\",\n  \"address\": {\n    \"street\": \"Av. Larco 456\",\n    \"city\": \"Lima\",\n    \"state\": \"Lima\",\n    \"country\": \"PE\",\n    \"postal_code\": \"15074\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "POST users login – Iniciar sesión – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "",
+                      "      check('Responde 200', () => pm.response.to.have.status(200));",
+                      "      check('Cumple el esquema Token', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaToken'))));",
+                      "      check('El token es de tipo bearer', () => pm.expect(pm.response.json().token_type).to.eql('bearer'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{userEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 Brands",
+          "description": "Catálogo de marcas.",
+          "item": [
+            {
+              "name": "GET brands – Listar marcas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Brands', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaBrands'))));",
+                      "check('Responde en menos de 3 s', () => pm.expect(pm.response.responseTime).to.be.below(3000));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/brands",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "brands"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 Categories",
+          "description": "Árbol de categorías.",
+          "item": [
+            {
+              "name": "GET categories tree – Obtener árbol de categorías – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema CategoryTree', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCategoryTree'))));",
+                      "check('Las raíces no tienen padre', () => pm.response.json().forEach(c => pm.expect(c.parent_id).to.be.null));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/categories/tree",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories",
+                    "tree"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 Products",
+          "description": "Listado y detalle de productos.",
+          "item": [
+            {
+              "name": "GET products – Listar productos – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Products', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProducts'))));",
+                      "check('Responde en menos de 3 s', () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+                      "pm.collectionVariables.set('seedProductId', pm.response.json().data[0].id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/products?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET products id – Obtener producto por id – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Product', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProduct'))));",
+                      "check('Es el producto pedido', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('seedProductId')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/products/{{seedProductId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products",
+                    "{{seedProductId}}"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 Carts",
+          "description": "Creación de un carrito.",
+          "item": [
+            {
+              "name": "POST carts – Crear carrito – 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 201', () => pm.response.to.have.status(201));",
+                      "check('Cumple el esquema Cart', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCart'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/carts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "carts"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 Favorites",
+          "description": "Favoritos del cliente de la corrida.",
+          "item": [
+            {
+              "name": "GET favorites – Listar favoritos del cliente – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Devuelve una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/favorites",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "favorites"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 Invoices",
+          "description": "Facturas del cliente de la corrida.",
+          "item": [
+            {
+              "name": "GET invoices – Listar facturas del cliente – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Invoices', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaInvoices'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/invoices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 Messages",
+          "description": "Formulario de contacto del cliente.",
+          "item": [
+            {
+              "name": "POST messages – Enviar mensaje como cliente – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "",
+                      "      check('Responde 200', () => pm.response.to.have.status(200));",
+                      "      check('Queda NEW y asociado al cliente', () => {",
+                      "          pm.expect(pm.response.json().status).to.eql('NEW');",
+                      "          pm.expect(pm.response.json().user_id).to.eql(pm.collectionVariables.get('customerId'));",
+                      "      });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/messages",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "messages"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"subject\": \"customer-service\",\n  \"message\": \"Consulta automatizada desde Postman sobre el estado de mi pedido.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Roles",
+      "description": "Matriz de acceso por rol: invitado (sin token), cliente y administrador. Detalle en docs/matriz-acceso-api.md.",
+      "item": [
+        {
+          "name": "Invitado",
+          "item": [
+            {
+              "name": "GET products – Invitado: ver catálogo – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/products?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET users me – Invitado: ver perfil – 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET invoices – Invitado: listar facturas – 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 401', () => pm.response.to.have.status(401));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/invoices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cliente",
+          "item": [
+            {
+              "name": "GET users me – Cliente: ver perfil – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Es su propio perfil', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('customerId')));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET invoices – Cliente: listar facturas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Solo ve sus facturas', () => pm.response.json().data.forEach(i => pm.expect(i.user_id).to.eql(pm.collectionVariables.get('customerId'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/invoices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET users – Cliente: listar usuarios – 401/403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Acceso denegado (401 o 403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET reports total-sales-of-years – Cliente: ver reporte de ventas – 401/403",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Acceso denegado (401 o 403)', () => pm.expect(pm.response.code).to.be.oneOf([401, 403]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/reports/total-sales-of-years",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reports",
+                    "total-sales-of-years"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Administrador",
+          "item": [
+            {
+              "name": "GET users – Admin: listar usuarios – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET invoices – Admin: listar facturas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Ve facturas de varios usuarios', () => pm.expect(new Set(pm.response.json().data.map(i => i.user_id)).size).to.be.above(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/invoices",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "GET reports total-sales-of-years – Admin: ver reporte de ventas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema SalesPerYear', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaSalesPerYear'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/reports/total-sales-of-years",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "reports",
+                    "total-sales-of-years"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Flujo encadenado",
+      "description": "Compra completa de punta a punta. Cada paso usa lo que guardó el anterior; corre sin intervención manual.",
+      "item": [
+        {
+          "name": "01 GET products search – Buscar producto – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "      check('Responde 200', () => pm.response.to.have.status(200));",
+                  "      const options = pm.response.json().data.filter(p => p.in_stock && !p.is_rental);",
+                  "      check('Hay alicates disponibles', () => pm.expect(options).to.not.be.empty);",
+                  "      pm.collectionVariables.set('flowProductId', options[0].id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/search?q=pliers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "pliers"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "02 GET products id – Ver detalle del producto – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 200', () => pm.response.to.have.status(200));",
+                  "check('Cumple el esquema Product', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProduct'))));",
+                  "pm.collectionVariables.set('flowPrice', pm.response.json().price);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{flowProductId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{flowProductId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "03 POST users register – Registrar comprador – 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('buyerEmail', 'qa.comprador.' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('buyerId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Comprador\",\n  \"last_name\": \"QA\",\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"dob\": \"1992-08-10\",\n  \"phone\": \"987650000\",\n  \"address\": {\n    \"street\": \"Jr. de la Unión 100\",\n    \"city\": \"Lima\",\n    \"state\": \"Lima\",\n    \"country\": \"PE\",\n    \"postal_code\": \"15001\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "04 POST users login – Iniciar sesión del comprador – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 200', () => pm.response.to.have.status(200));",
+                  "check('Cumple el esquema Token', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaToken'))));",
+                  "pm.collectionVariables.set('buyerToken', pm.response.json().access_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{buyerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 POST carts – Crear carrito – 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('flowCartId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/carts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "06 POST carts id – Agregar producto – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "check('Responde 200', () => pm.response.to.have.status(200));",
+                  "check('Confirma el agregado', () => pm.expect(pm.response.json().result).to.eql('item added or updated'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{flowCartId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{flowCartId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": \"{{flowProductId}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "07 GET carts id – Revisar carrito – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "      check('Responde 200', () => pm.response.to.have.status(200));",
+                  "      const items = pm.response.json().cart_items;",
+                  "      check('Tiene el producto con 2 unidades', () => {",
+                  "          pm.expect(items).to.have.lengthOf(1);",
+                  "          pm.expect(items[0].product_id).to.eql(pm.collectionVariables.get('flowProductId'));",
+                  "          pm.expect(items[0].quantity).to.eql(2);",
+                  "      });",
+                  "      pm.collectionVariables.set('flowExpectedTotal', Math.round(2 * pm.collectionVariables.get('flowPrice') * 100) / 100);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/carts/{{flowCartId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "carts",
+                "{{flowCartId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "08 GET postcode-lookup – Consultar dirección de facturación – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "    check('Responde 200', () => pm.response.to.have.status(200));",
+                  "    check('Cumple el esquema Postcode', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaPostcode'))));",
+                  "    const a = pm.response.json();",
+                  "    pm.collectionVariables.set('billingStreet', a.street);",
+                  "    pm.collectionVariables.set('billingCity', a.city);",
+                  "    pm.collectionVariables.set('billingState', a.state);",
+                  "    pm.collectionVariables.set('billingCountry', a.country);",
+                  "    pm.collectionVariables.set('billingPostcode', a.postcode);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/postcode-lookup?country=NL&postcode=1011AA",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "postcode-lookup"
+              ],
+              "query": [
+                {
+                  "key": "country",
+                  "value": "NL"
+                },
+                {
+                  "key": "postcode",
+                  "value": "1011AA"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "09 POST invoices – Generar factura – 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "      check('Responde 201', () => pm.response.to.have.status(201));",
+                  "      const inv = pm.response.json();",
+                  "      check('El total es precio x cantidad', () => pm.expect(inv.total).to.be.closeTo(Number(pm.collectionVariables.get('flowExpectedTotal')), 0.01));",
+                  "      check('Pertenece al comprador', () => pm.expect(inv.user_id).to.eql(pm.collectionVariables.get('buyerId')));",
+                  "      pm.collectionVariables.set('flowInvoiceId', inv.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"billing_street\": \"{{billingStreet}}\",\n  \"billing_city\": \"{{billingCity}}\",\n  \"billing_state\": \"{{billingState}}\",\n  \"billing_country\": \"{{billingCountry}}\",\n  \"billing_postal_code\": \"{{billingPostcode}}\",\n  \"payment_method\": \"credit-card\",\n  \"payment_details\": {\n    \"credit_card_number\": \"4111-1111-1111-1111\",\n    \"expiration_date\": \"12/2030\",\n    \"cvv\": \"123\",\n    \"card_holder_name\": \"Cliente QA\"\n  },\n  \"cart_id\": \"{{flowCartId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10 GET invoices id – Ver detalle de la factura – 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "      check('Responde 200', () => pm.response.to.have.status(200));",
+                  "      check('Cumple el esquema Invoice', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaInvoice'))));",
+                  "      const inv = pm.response.json();",
+                  "      check('Tiene la línea del carrito', () => pm.expect(inv.invoicelines.map(l => l.product_id)).to.eql([pm.collectionVariables.get('flowProductId')]));",
+                  "      check('Queda esperando despacho', () => pm.expect(inv.status).to.eql('AWAITING_FULFILLMENT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{buyerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/invoices/{{flowInvoiceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "invoices",
+                "{{flowInvoiceId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Esquema",
+      "item": [
+        {
+          "name": "Endpoints",
+          "description": "Diez endpoints reales validados contra el esquema JSON del contrato (OpenAPI de Toolshop).",
+          "item": [
+            {
+              "name": "01 POST users login – Token del login – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Token', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaToken'))));",
+                      "check('Content-Type JSON', () => pm.response.to.have.header('Content-Type', 'application/json'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/users/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "02 GET users me – Perfil del usuario – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema User', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaUser'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{customerToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/users/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "me"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "03 GET products – Página de productos – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Products', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProducts'))));",
+                      "pm.collectionVariables.set('schemaProductId', pm.response.json().data[0].id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/products?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "04 GET products id – Detalle de producto – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Product', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProduct'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/products/{{schemaProductId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "products",
+                    "{{schemaProductId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "05 GET brands – Lista de marcas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Brands', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaBrands'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/brands",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "brands"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "06 GET categories tree – Árbol de categorías – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema CategoryTree', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCategoryTree'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/categories/tree",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories",
+                    "tree"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "07 GET images – Lista de imágenes – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Images', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaImages'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/images",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "images"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "08 POST carts – Carrito nuevo – 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 201', () => pm.response.to.have.status(201));",
+                      "check('Cumple el esquema Cart', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCart'))));",
+                      "pm.collectionVariables.set('schemaCartId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/carts",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "carts"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "09 GET carts id – Carrito con productos – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema CartDetail', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCartDetail'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/carts/{{schemaCartId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "carts",
+                    "{{schemaCartId}}"
+                  ]
+                }
+              }
+            },
+            {
+              "name": "10 GET invoices – Página de facturas – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Invoices', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaInvoices'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/invoices?page=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mocks",
+          "description": "Diez respuestas simuladas con ejemplos guardados. Se sirven con el mock local (npm run api:mock) o con un mock server de Postman creado desde esta colección; el encabezado x-mock-response-code elige el ejemplo por código de estado.",
+          "item": [
+            {
+              "name": "01 GET products – Catálogo de productos – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema Products', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaProducts'))));",
+                      "check('Devuelve el producto simulado', () => pm.expect(pm.response.json().data[0].name).to.eql('Martillo de prueba'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "200"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/products",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "products"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Catalogo con un producto",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "200"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/products",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "products"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"current_page\": 1,\n  \"data\": [\n    {\n      \"id\": \"01MOCKPRODUCT0000000000001\",\n      \"name\": \"Martillo de prueba\",\n      \"description\": \"Producto simulado\",\n      \"price\": 15.5,\n      \"is_location_offer\": false,\n      \"is_rental\": false,\n      \"in_stock\": true,\n      \"co2_rating\": \"A\",\n      \"brand\": {\n        \"id\": \"01MOCKBRAND000000000000001\",\n        \"name\": \"Marca Mock\",\n        \"slug\": \"marca-mock\"\n      },\n      \"category\": {\n        \"id\": \"01MOCKCATEGORY000000000001\",\n        \"name\": \"Hammer\",\n        \"slug\": \"hammer\",\n        \"parent_id\": null\n      },\n      \"product_image\": {\n        \"id\": \"01MOCKIMAGE000000000000001\",\n        \"file_name\": \"hammer01.avif\",\n        \"title\": \"Hammer\",\n        \"by_name\": \"Mock\",\n        \"source_name\": \"Unsplash\"\n      }\n    }\n  ],\n  \"from\": 1,\n  \"last_page\": 1,\n  \"per_page\": 9,\n  \"to\": 1,\n  \"total\": 1\n}"
+                }
+              ]
+            },
+            {
+              "name": "02 GET products id – Producto inexistente – 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 404', () => pm.response.to.have.status(404));",
+                      "check('Cumple el esquema Error', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaError'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "404"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/products/01NOEXISTE0000000000000000",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "products",
+                    "01NOEXISTE0000000000000000"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Producto no encontrado",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "404"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/products/01NOEXISTE0000000000000000",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "products",
+                        "01NOEXISTE0000000000000000"
+                      ]
+                    }
+                  },
+                  "status": "Not Found",
+                  "code": 404,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"message\": \"Requested item not found\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "03 POST users login – Login con credenciales inválidas – 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 401', () => pm.response.to.have.status(401));",
+                      "check('Cumple el esquema Locked', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaLocked'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "401"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/users/login",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"cliente@example.com\",\n  \"password\": \"incorrecta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Credenciales invalidas",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "401"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/users/login",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "users",
+                        "login"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"cliente@example.com\",\n  \"password\": \"incorrecta\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Unauthorized",
+                  "code": 401,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": \"Unauthorized\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "04 POST users login – Login con cuenta bloqueada – 423",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 423', () => pm.response.to.have.status(423));",
+                      "check('Cumple el esquema Locked', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaLocked'))));",
+                      "check('Explica el bloqueo', () => pm.expect(pm.response.json().error).to.include('locked'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "423"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/users/login",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "users",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"bloqueado@example.com\",\n  \"password\": \"incorrecta\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Cuenta bloqueada",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "423"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/users/login",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "users",
+                        "login"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"email\": \"bloqueado@example.com\",\n  \"password\": \"incorrecta\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Locked",
+                  "code": 423,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"error\": \"Account locked, too many failed attempts. Please contact the administrator.\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "05 POST carts – Crear carrito – 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 201', () => pm.response.to.have.status(201));",
+                      "check('Cumple el esquema Cart', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaCart'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "201"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/carts",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "carts"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Carrito creado",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "201"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/carts",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "carts"
+                      ]
+                    }
+                  },
+                  "status": "Created",
+                  "code": 201,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"id\": \"01MOCKCART0000000000000001\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "06 POST invoices – Factura con país que no coincide – 422",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 422', () => pm.response.to.have.status(422));",
+                      "check('Cumple el esquema Validation', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaValidation'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "422"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/invoices",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "invoices"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"billing_street\": \"Av. Arequipa 123\",\n  \"billing_city\": \"Lima\",\n  \"billing_state\": \"Lima\",\n  \"billing_country\": \"NL\",\n  \"billing_postal_code\": \"15001\",\n  \"payment_method\": \"cash-on-delivery\",\n  \"payment_details\": {},\n  \"cart_id\": \"01MOCKCART0000000000000001\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Direccion invalida",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "422"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/invoices",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "invoices"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"billing_street\": \"Av. Arequipa 123\",\n  \"billing_city\": \"Lima\",\n  \"billing_state\": \"Lima\",\n  \"billing_country\": \"NL\",\n  \"billing_postal_code\": \"15001\",\n  \"payment_method\": \"cash-on-delivery\",\n  \"payment_details\": {},\n  \"cart_id\": \"01MOCKCART0000000000000001\"\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Unprocessable Entity",
+                  "code": 422,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"billing_country\": [\n    \"The billing_country does not match the entered address. The city does not belong to the selected country.\"\n  ]\n}"
+                }
+              ]
+            },
+            {
+              "name": "07 GET invoices id download-pdf-status – PDF de factura listo – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema PdfStatus', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaPdfStatus'))));",
+                      "check('El PDF está listo', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "200"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/invoices/INV-2026000001/download-pdf-status",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "invoices",
+                    "INV-2026000001",
+                    "download-pdf-status"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "PDF completado",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "200"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/invoices/INV-2026000001/download-pdf-status",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "invoices",
+                        "INV-2026000001",
+                        "download-pdf-status"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"status\": \"COMPLETED\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "08 POST payment check – Pago rechazado – 402",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 402', () => pm.response.to.have.status(402));",
+                      "check('Cumple el esquema Payment', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaPayment'))));",
+                      "check('Informa el rechazo', () => pm.expect(pm.response.json().message).to.eql('Payment was declined'));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "402"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/payment/check",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "payment",
+                    "check"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"payment_method\": \"credit-card\",\n  \"payment_details\": {\n    \"credit_card_number\": \"4000-0000-0000-0002\",\n    \"expiration_date\": \"01/2020\",\n    \"cvv\": \"000\",\n    \"card_holder_name\": \"Tarjeta Vencida\"\n  }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": [
+                {
+                  "name": "Pago rechazado",
+                  "originalRequest": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      },
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "402"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/payment/check",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "payment",
+                        "check"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n  \"payment_method\": \"credit-card\",\n  \"payment_details\": {\n    \"credit_card_number\": \"4000-0000-0000-0002\",\n    \"expiration_date\": \"01/2020\",\n    \"cvv\": \"000\",\n    \"card_holder_name\": \"Tarjeta Vencida\"\n  }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    }
+                  },
+                  "status": "Payment Required",
+                  "code": 402,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"message\": \"Payment was declined\"\n}"
+                }
+              ]
+            },
+            {
+              "name": "09 GET reports total-sales-of-years – Reporte de ventas por año – 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 200', () => pm.response.to.have.status(200));",
+                      "check('Cumple el esquema SalesPerYear', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaSalesPerYear'))));",
+                      "check('Trae dos años', () => pm.expect(pm.response.json()).to.have.lengthOf(2));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "200"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/reports/total-sales-of-years",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "reports",
+                    "total-sales-of-years"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Ventas anuales",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "200"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/reports/total-sales-of-years",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "reports",
+                        "total-sales-of-years"
+                      ]
+                    }
+                  },
+                  "status": "OK",
+                  "code": 200,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "[\n  {\n    \"year\": 2025,\n    \"total\": 9264.56\n  },\n  {\n    \"year\": 2026,\n    \"total\": 8651.26\n  }\n]"
+                }
+              ]
+            },
+            {
+              "name": "10 GET postcode-lookup – Servicio de códigos postales caído – 502",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const check = (name, fn) => pm.test(name, () => {",
+                      "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                      "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                      "    try {",
+                      "        fn();",
+                      "    } catch (e) {",
+                      "        row.status = 'FALLÓ';",
+                      "        row.detail = e.message;",
+                      "        throw e;",
+                      "    } finally {",
+                      "        rows.push(row);",
+                      "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                      "    }",
+                      "});",
+                      "",
+                      "check('Responde 502', () => pm.response.to.have.status(502));",
+                      "check('Cumple el esquema Error', () => pm.response.to.have.jsonSchema(JSON.parse(pm.collectionVariables.get('schemaError'))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-mock-response-code",
+                    "value": "502"
+                  }
+                ],
+                "url": {
+                  "raw": "{{mockUrl}}/postcode-lookup",
+                  "host": [
+                    "{{mockUrl}}"
+                  ],
+                  "path": [
+                    "postcode-lookup"
+                  ]
+                }
+              },
+              "response": [
+                {
+                  "name": "Servicio externo caido",
+                  "originalRequest": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-mock-response-code",
+                        "value": "502"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{mockUrl}}/postcode-lookup",
+                      "host": [
+                        "{{mockUrl}}"
+                      ],
+                      "path": [
+                        "postcode-lookup"
+                      ]
+                    }
+                  },
+                  "status": "Bad Gateway",
+                  "code": 502,
+                  "_postman_previewlanguage": "json",
+                  "header": [
+                    {
+                      "key": "Content-Type",
+                      "value": "application/json"
+                    }
+                  ],
+                  "body": "{\n  \"message\": \"Postcode service unavailable\"\n}"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "99 Reporte - mostrar",
+      "description": "Muestra el reporte en la pestaña Visualization: resumen, tabla por prueba y texto para copiar. Si se usa fuera del Runner, enviarla a mano al final.",
+      "item": [
+        {
+          "name": "Mostrar reporte",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const check = (name, fn) => pm.test(name, () => {",
+                  "    const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "    const row = { request: pm.info.requestName, code: pm.response.code, ms: pm.response.responseTime, test: name, status: 'PASÓ', detail: '' };",
+                  "    try {",
+                  "        fn();",
+                  "    } catch (e) {",
+                  "        row.status = 'FALLÓ';",
+                  "        row.detail = e.message;",
+                  "        throw e;",
+                  "    } finally {",
+                  "        rows.push(row);",
+                  "        pm.collectionVariables.set('report', JSON.stringify(rows));",
+                  "    }",
+                  "});",
+                  "",
+                  "",
+                  "      const rows = JSON.parse(pm.collectionVariables.get('report') || '[]');",
+                  "      const passed = rows.filter(f => f.status === 'PASÓ').length;",
+                  "      pm.visualizer.set(\"\\n<style>\\n  body { font-family: sans-serif; font-size: 13px; }\\n  .resumen span { display: inline-block; margin-right: 16px; font-weight: bold; }\\n  table { border-collapse: collapse; width: 100%; margin-top: 8px; }\\n  th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top; }\\n  th { background: #333; color: #fff; }\\n  .PASO td.status { color: #1a7f37; font-weight: bold; }\\n  .FALLO td.status { color: #c62828; font-weight: bold; }\\n  .FALLO { background: #fdecea; }\\n  textarea { width: 100%; height: 160px; margin-top: 8px; font-family: monospace; }\\n</style>\\n<h3>Reporte de pruebas · {{date}}</h3>\\n<div class=\\\"resumen\\\">\\n  <span>Pruebas: {{total}}</span><span>Pasaron: {{passed}}</span><span>Fallaron: {{failed}}</span><span>Aprobación: {{passRate}} %</span>\\n</div>\\n<p>Texto para copiar:</p>\\n<textarea readonly>{{text}}</textarea>\\n<table>\\n  <tr><th>#</th><th>Request</th><th>Código</th><th>ms</th><th>Prueba</th><th>Estado</th><th>Detalle</th></tr>\\n  {{#each rows}}\\n  <tr class=\\\"{{cssClass}}\\\"><td>{{n}}</td><td>{{request}}</td><td>{{code}}</td><td>{{ms}}</td><td>{{test}}</td><td class=\\\"status\\\">{{status}}</td><td>{{detail}}</td></tr>\\n  {{/each}}\\n</table>\\n\", {",
+                  "          date: new Date().toLocaleString(),",
+                  "          total: rows.length,",
+                  "          passed,",
+                  "          failed: rows.length - passed,",
+                  "          passRate: rows.length ? (passed * 100 / rows.length).toFixed(1) : '0.0',",
+                  "          text: rows.map(f => f.status + ': ' + f.request + ' | ' + f.test + (f.detail ? ' → ' + f.detail : '')).join('\\n'),",
+                  "          rows: rows.map((f, i) => Object.assign({ n: i + 1, cssClass: f.status === 'PASÓ' ? 'PASO' : 'FALLO' }, f))",
+                  "      });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/brands",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
