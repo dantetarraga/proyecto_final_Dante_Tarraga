@@ -204,7 +204,7 @@ proyecto_final_Dante_Tarraga - Toolshop API
 
 **Sin intervención manual.** El script de la colección inicia sesión como administrador y registra un cliente nuevo cuando hace falta, y renueva los tokens antes de que venzan (duran 5 minutos). Cada carpeta guarda los ids que usan los requests siguientes y borra lo que crea. Cualquier carpeta se puede correr sola.
 
-**Mocks.** Cada request de `Esquema/Mocks` tiene un ejemplo guardado; el encabezado `x-mock-response-code` elige cuál devolver según el código de estado (por ejemplo, `POST /users/login` tiene un 401 y un 423), igual que un mock server de Postman. `scripts/mock-server.mjs` sirve esos ejemplos en `http://localhost:3100` (`mockUrl`), así que la corrida no depende de una cuenta de Postman. Para usar un mock server de Postman, créalo desde la colección (sección **Mocks → Create mock server**, sin marcarlo como privado) y cambia `mockUrl` en el environment; la carpeta pasa igual contra los dos.
+**Mocks.** Cada request de `Esquema/Mocks` tiene un ejemplo guardado; el encabezado `x-mock-response-code` elige cuál devolver según el código de estado (por ejemplo, `POST /users/login` tiene un 401 y un 423), igual que un mock server de Postman. En Postman, `mockUrl` apunta al mock server creado desde la colección (`https://232105d1-6d44-49fb-a0a3-e66fa74b52ae.mock.pstmn.io`), así que la carpeta se corre con **Run** sin levantar nada. Con `npm run test:api`, `scripts/mock-server.mjs` sirve los mismos ejemplos en `http://localhost:3100` y reemplaza `mockUrl` solo durante esa corrida, para no depender de una cuenta de Postman. Para usar otro mock server, créalo desde la colección (**Mocks → Create mock server**, sin marcarlo como privado) y cambia `mockUrl` en el environment.
 
 ### Scripts
 
