@@ -1,5 +1,9 @@
 import newman from 'newman';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { startMockServer } from './mock-server.mjs';
+
+const REPORT_START = '00 Reporte - iniciar';
+const REPORT_SHOW = '99 Reporte - mostrar';
 
 const folders = process.argv.slice(2);
 const port = Number(process.env.MOCK_PORT) || 3100;
@@ -19,11 +23,31 @@ const server = await startMockServer(port).catch(err => {
 });
 const mockPort = server.address().port;
 
+function writeClassReport(summary) {
+  const executions = [...new Map(summary.run.executions.map(ex => [ex.cursor.ref, ex])).values()];
+  const filas = executions.flatMap(ex => (ex.assertions || []).map(a => ({
+    request: ex.item.name,
+    prueba: a.assertion,
+    estado: a.error ? 'FALLÓ' : 'PASÓ',
+    detalle: a.error ? a.error.message : '',
+  })));
+  const pasaron = filas.filter(f => f.estado === 'PASÓ').length;
+  const texto = [
+    `Reporte de pruebas · ${new Date().toLocaleString()}`,
+    `Pruebas: ${filas.length} · Pasaron: ${pasaron} · Fallaron: ${filas.length - pasaron}`,
+    '',
+    ...filas.map(f => `${f.estado}: ${f.request} | ${f.prueba}${f.detalle ? ` → ${f.detalle}` : ''}`),
+  ].join('\n');
+  mkdirSync('reports/api', { recursive: true });
+  writeFileSync('reports/api/reporte-pruebas.txt', `${texto}\n`);
+  console.log(`Reporte de pruebas: ${pasaron} de ${filas.length} pasaron (reports/api/reporte-pruebas.txt)`);
+}
+
 newman.run({
   collection: 'postman/Toolshop-API.postman_collection.json',
   environment: 'postman/Toolshop.postman_environment.json',
   envVar: [{ key: 'mockUrl', value: `http://localhost:${mockPort}` }],
-  folder: folders.length ? folders : undefined,
+  folder: folders.length ? [REPORT_START, ...folders, REPORT_SHOW] : undefined,
   reporters: ['cli', 'htmlextra', 'junit'],
   reporter: {
     htmlextra: {
@@ -42,5 +66,6 @@ newman.run({
     process.exitCode = 1;
     return;
   }
+  writeClassReport(summary);
   process.exitCode = summary.run.failures.length ? 1 : 0;
 });
