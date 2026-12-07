@@ -12,12 +12,17 @@ if (minute >= 56 || minute < 6) {
   console.log(`Toolshop reinicia sus datos cada hora en punto. Esperando hasta las ${resume.toLocaleTimeString()} para empezar.`);
   await new Promise(resolve => setTimeout(resolve, resume - now));
 }
-const server = await startMockServer(port);
+const server = await startMockServer(port).catch(err => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  console.log(`El puerto ${port} está en uso; el mock usará un puerto libre.`);
+  return startMockServer(0);
+});
+const mockPort = server.address().port;
 
 newman.run({
   collection: 'postman/Toolshop-API.postman_collection.json',
   environment: 'postman/Toolshop.postman_environment.json',
-  envVar: [{ key: 'mockUrl', value: `http://localhost:${port}` }],
+  envVar: [{ key: 'mockUrl', value: `http://localhost:${mockPort}` }],
   folder: folders.length ? folders : undefined,
   reporters: ['cli', 'htmlextra', 'junit'],
   reporter: {
