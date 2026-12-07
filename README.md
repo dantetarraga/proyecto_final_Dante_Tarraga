@@ -30,10 +30,13 @@ proyecto_final_Dante_Tarraga/
 │   ├── Matriz de trazabilidad v1 — PrestaShop.docx         Semana 3 · entregable
 │   ├── Reporte de defectos v1 — PrestaShop.docx            Semana 3 · entregable
 │   ├── Tabla de decisión v1 — PrestaShop.docx              Semana 3 · entregable
+│   ├── matriz-acceso-api.md                                Módulo 3 · roles de la API y hallazgos
 │   └── evidencias/                                         capturas de defectos, hallazgos, Jira y reportes de la suite
 ├── playwright.config.ts                             Módulo 2 · configuración de Playwright y reporteros
 ├── allurerc.mjs                                     Módulo 2 · configuración del reporte Allure
 ├── scripts/metrics.mjs                              Módulo 2 · métricas de la última corrida
+├── scripts/run-api.mjs, scripts/mock-server.mjs     Módulo 3 · corrida de Newman y mock local
+├── postman/                                         Módulo 3 · colección y environment de la API de Toolshop
 ├── .env.example                                     plantilla de variables de entorno
 └── test/                                            Módulo 2 · pruebas automatizadas
     ├── e2e/            specs: login.spec.ts, carrito.spec.ts, catalogo.spec.ts y checkout.spec.ts
@@ -162,6 +165,74 @@ Evidencia de la corrida: [reporte HTML](docs/evidencias/AUTO-01-reporte-suite-ve
 - [x] README con requisitos, instalación, configuración, scripts, reportes y métricas
 - [x] Tipos revisados con `npm run typecheck`
 
+## Pruebas de API (Postman + Newman)
+
+La demo de PrestaShop crea una instancia temporal por visita y bloquea la configuración de su API, así que las pruebas de API se hacen sobre **Toolshop** (Practice Software Testing): una tienda de herramientas con API REST pública, URL estable, contrato OpenAPI y roles de invitado, cliente y administrador.
+
+| Aspecto | Detalle |
+|---|---|
+| API bajo prueba | https://api.practicesoftwaretesting.com |
+| Contrato | Toolshop API 5.0.0 ([Swagger](https://api.practicesoftwaretesting.com/api/documentation)) |
+| Colección | `postman/Toolshop-API.postman_collection.json` (Postman v2.1) |
+| Environment | `postman/Toolshop.postman_environment.json` |
+| Matriz de acceso y hallazgos | [matriz-acceso-api.md](docs/matriz-acceso-api.md) |
+
+### Estructura de la colección
+
+```
+proyecto_final_Dante_Tarraga - Toolshop API
+├── Flujos por API          una carpeta por API del contrato, con todos sus requests
+│   ├── 01 Users            registro, login, perfil, PUT/PATCH, contraseña, refresh, logout y borrado
+│   ├── 02 Brands           CRUD + búsqueda + slug duplicado
+│   ├── 03 Categories       CRUD + árbol + búsqueda
+│   ├── 04 Products         CRUD + búsqueda, filtro y relacionados (crea y borra su marca y categoría)
+│   ├── 05 Carts            crear, agregar, cambiar cantidad, quitar y eliminar
+│   ├── 06 Favorites        agregar, duplicado, listar, obtener y eliminar
+│   ├── 07 Invoices         carrito → dirección → pago → factura, búsqueda, estado, PDF y factura de invitado
+│   └── 08 Messages         cliente, invitado, respuesta y estado del administrador
+├── Roles                   matriz de acceso: Invitado, Cliente y Administrador
+├── Flujo encadenado        compra completa de 26 pasos, cada uno usa lo que guardó el anterior
+└── Esquema
+    ├── Endpoints           10 endpoints reales validados con JSON Schema del contrato
+    └── Mocks               10 respuestas simuladas (ejemplos guardados)
+```
+
+**Sin intervención manual.** El script de la colección inicia sesión como administrador y registra un cliente nuevo cuando hace falta, y renueva los tokens antes de que venzan (duran 5 minutos). Cada carpeta guarda los ids que usan los requests siguientes y borra lo que crea. Cualquier carpeta se puede correr sola.
+
+**Mocks.** Cada request de `Esquema/Mocks` tiene un ejemplo guardado; el encabezado `x-mock-response-name` elige cuál devolver, igual que un mock server de Postman. `scripts/mock-server.mjs` sirve esos ejemplos en `http://localhost:3100` (`mockUrl`), así que la corrida no depende de una cuenta de Postman. Para usar un mock server de Postman, créalo desde la colección y cambia `mockUrl` en el environment.
+
+### Scripts
+
+| Comando | Uso |
+|---|---|
+| `npm run test:api` | Levanta el mock local y corre toda la colección con Newman |
+| `npm run test:api -- "Flujo encadenado"` | Corre solo una carpeta (también `"Roles"`, `"Esquema"`, `"07 Invoices"`…) |
+| `npm run test:api:flow` | Atajo para el flujo encadenado |
+| `npm run api:mock` | Solo el mock local, para usar la colección desde la app de Postman |
+
+En la app de Postman: importa la colección y el environment, selecciona **Toolshop - Practice Software Testing**, deja corriendo `npm run api:mock` y usa **Run** sobre la carpeta que quieras.
+
+### Reporte
+
+`npm run test:api` deja el reporte en `reports/api/` (no se versiona):
+
+| Salida | Archivo |
+|---|---|
+| Terminal | Resumen de Newman (`cli`) |
+| HTML | `reports/api/toolshop-api-report.html` (newman-reporter-htmlextra) |
+| JUnit | `reports/api/junit.xml` |
+
+Última corrida: **177 requests, 315 aserciones, 0 fallidas**, 2 min 18 s. Evidencia: [resumen](docs/evidencias/API-01-reporte-newman-resumen.png) y [requests por carpeta](docs/evidencias/API-02-reporte-newman-requests.png).
+
+### Checklist del entregable de API
+
+- [x] Colección con el nombre del proyecto
+- [x] Flujos por API: 8 carpetas con los requests del contrato y sus validaciones
+- [x] Roles: invitado, cliente y administrador según la matriz de acceso
+- [x] Flujo encadenado: la carpeta corre de punta a punta sin intervención manual
+- [x] Esquema: 10 endpoints con JSON Schema y 10 mocks
+- [x] Reporte HTML y JUnit con Newman
+
 ## Entregables
 
 | Semana | Entregable | Archivo |
@@ -180,6 +251,7 @@ Evidencia de la corrida: [reporte HTML](docs/evidencias/AUTO-01-reporte-suite-ve
 | 3 | Casos del checkout v1 (9 casos y compra completa) | [casos-checkout-v1.md](docs/casos-checkout-v1.md) (captura del pedido: `docs/evidencias/CK-09-*.png`) |
 | Módulo 2 | **Suite con el flujo transaccional automatizado (data-driven)** | `test/` y `npm test` (evidencia: [pantalla principal del reporte](docs/evidencias/AUTO-01-reporte-suite-verde.png) y [pasos de CK-09-A con la captura del pedido](docs/evidencias/AUTO-02-reporte-checkout-pasos.png)) |
 | Módulo 2 | **Suite web completa con reporte de ejecución** (métricas, README, scripts y checklist) | [Suite web automatizada](#suite-web-automatizada-playwright) (evidencia: [resumen de Allure, 20 de 20](docs/evidencias/AUTO-03-allure-resumen.png)) |
+| Módulo 3 | **Colección de API en Postman** (flujos por API, roles, flujo encadenado, esquema con mocks y reporte) | [Pruebas de API](#pruebas-de-api-postman--newman) (evidencia: [reporte de Newman, 315 de 315](docs/evidencias/API-01-reporte-newman-resumen.png)) |
 
 ## Estado al 21-oct-2026
 
