@@ -8032,7 +8032,7 @@
         },
         {
           "name": "Mocks",
-          "description": "Diez respuestas simuladas con ejemplos guardados. Se sirven con el mock local (npm run api:mock) o con un mock server de Postman creado desde esta colección; el encabezado x-mock-response-name elige el ejemplo.",
+          "description": "Diez respuestas simuladas con ejemplos guardados. Se sirven con el mock local (npm run api:mock) o con un mock server de Postman creado desde esta colección; el encabezado x-mock-response-code elige el ejemplo por código de estado.",
           "item": [
             {
               "name": "01 Catálogo de productos",
@@ -8060,8 +8060,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Catálogo con un producto"
+                    "key": "x-mock-response-code",
+                    "value": "200"
                   }
                 ],
                 "url": {
@@ -8076,7 +8076,7 @@
               },
               "response": [
                 {
-                  "name": "Catálogo con un producto",
+                  "name": "Catalogo con un producto",
                   "originalRequest": {
                     "method": "GET",
                     "header": [
@@ -8085,12 +8085,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Catálogo con un producto"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Catálogo con un producto"
+                        "key": "x-mock-response-code",
+                        "value": "200"
                       }
                     ],
                     "url": {
@@ -8141,8 +8137,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Producto no encontrado"
+                    "key": "x-mock-response-code",
+                    "value": "404"
                   }
                 ],
                 "url": {
@@ -8167,12 +8163,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Producto no encontrado"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Producto no encontrado"
+                        "key": "x-mock-response-code",
+                        "value": "404"
                       }
                     ],
                     "url": {
@@ -8228,8 +8220,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Credenciales inválidas"
+                    "key": "x-mock-response-code",
+                    "value": "401"
                   }
                 ],
                 "url": {
@@ -8254,7 +8246,7 @@
               },
               "response": [
                 {
-                  "name": "Credenciales inválidas",
+                  "name": "Credenciales invalidas",
                   "originalRequest": {
                     "method": "POST",
                     "header": [
@@ -8267,12 +8259,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Credenciales inválidas"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Credenciales inválidas"
+                        "key": "x-mock-response-code",
+                        "value": "401"
                       }
                     ],
                     "url": {
@@ -8338,8 +8326,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Cuenta bloqueada"
+                    "key": "x-mock-response-code",
+                    "value": "423"
                   }
                 ],
                 "url": {
@@ -8377,12 +8365,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Cuenta bloqueada"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Cuenta bloqueada"
+                        "key": "x-mock-response-code",
+                        "value": "423"
                       }
                     ],
                     "url": {
@@ -8443,8 +8427,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Carrito creado"
+                    "key": "x-mock-response-code",
+                    "value": "201"
                   }
                 ],
                 "url": {
@@ -8468,12 +8452,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Carrito creado"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Carrito creado"
+                        "key": "x-mock-response-code",
+                        "value": "201"
                       }
                     ],
                     "url": {
@@ -8528,8 +8508,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Dirección inválida"
+                    "key": "x-mock-response-code",
+                    "value": "422"
                   }
                 ],
                 "url": {
@@ -8553,7 +8533,7 @@
               },
               "response": [
                 {
-                  "name": "Dirección inválida",
+                  "name": "Direccion invalida",
                   "originalRequest": {
                     "method": "POST",
                     "header": [
@@ -8566,12 +8546,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Dirección inválida"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Dirección inválida"
+                        "key": "x-mock-response-code",
+                        "value": "422"
                       }
                     ],
                     "url": {
@@ -8632,8 +8608,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "PDF completado"
+                    "key": "x-mock-response-code",
+                    "value": "200"
                   }
                 ],
                 "url": {
@@ -8659,12 +8635,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "PDF completado"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "PDF completado"
+                        "key": "x-mock-response-code",
+                        "value": "200"
                       }
                     ],
                     "url": {
@@ -8722,8 +8694,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Pago rechazado"
+                    "key": "x-mock-response-code",
+                    "value": "402"
                   }
                 ],
                 "url": {
@@ -8761,12 +8733,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Pago rechazado"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Pago rechazado"
+                        "key": "x-mock-response-code",
+                        "value": "402"
                       }
                     ],
                     "url": {
@@ -8828,8 +8796,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Ventas por año"
+                    "key": "x-mock-response-code",
+                    "value": "200"
                   }
                 ],
                 "url": {
@@ -8845,7 +8813,7 @@
               },
               "response": [
                 {
-                  "name": "Ventas por año",
+                  "name": "Ventas anuales",
                   "originalRequest": {
                     "method": "GET",
                     "header": [
@@ -8854,12 +8822,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Ventas por año"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Ventas por año"
+                        "key": "x-mock-response-code",
+                        "value": "200"
                       }
                     ],
                     "url": {
@@ -8911,8 +8875,8 @@
                     "value": "application/json"
                   },
                   {
-                    "key": "x-mock-response-name",
-                    "value": "Servicio externo caído"
+                    "key": "x-mock-response-code",
+                    "value": "502"
                   }
                 ],
                 "url": {
@@ -8927,7 +8891,7 @@
               },
               "response": [
                 {
-                  "name": "Servicio externo caído",
+                  "name": "Servicio externo caido",
                   "originalRequest": {
                     "method": "GET",
                     "header": [
@@ -8936,12 +8900,8 @@
                         "value": "application/json"
                       },
                       {
-                        "key": "x-mock-response-name",
-                        "value": "Servicio externo caído"
-                      },
-                      {
-                        "key": "x-mock-response-name",
-                        "value": "Servicio externo caído"
+                        "key": "x-mock-response-code",
+                        "value": "502"
                       }
                     ],
                     "url": {

@@ -24,7 +24,10 @@ export function startMockServer(port = 3100) {
     req.resume();
     const path = req.url.split('?')[0];
     const candidates = examples.filter(e => e.method === req.method && e.path === path);
-    const match = candidates.find(e => e.name === req.headers['x-mock-response-name']) || candidates[0];
+    const code = Number(req.headers['x-mock-response-code']);
+    const match = candidates.find(e => e.name === req.headers['x-mock-response-name'])
+      || candidates.find(e => e.code === code)
+      || candidates[0];
     if (!match) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: { name: 'mockRequestNotFoundError', message: `Sin ejemplo para ${req.method} ${path}` } }));
