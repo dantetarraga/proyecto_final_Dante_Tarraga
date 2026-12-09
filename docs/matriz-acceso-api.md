@@ -1,6 +1,6 @@
 # Matriz de acceso de la API de Toolshop
 
-Roles evaluados en la carpeta **Roles** de la colección `postman/Toolshop-API.postman_collection.json`:
+Roles evaluados en la carpeta **Roles** de la colección `API Toolshop - Postman/postman/Suite-API-Toolshop.postman_collection.json`:
 
 | Rol | Cómo se obtiene | Token |
 |---|---|---|
@@ -43,11 +43,13 @@ Comportamientos de la API que no siguen la matriz o el contrato OpenAPI 5.0.0. N
 |---|---|---|---|
 | API-H01 | Un invitado crea marcas, categorías y productos | `POST /brands`, `/categories`, `/products` sin token → 401 | 201 Created: el contrato no declara seguridad en esos endpoints |
 | API-H02 | Un cliente cambia el estado de su factura | Solo el administrador gestiona estados | `PUT /invoices/{id}/status` con token de cliente → 200 |
-| API-H03 | El administrador no puede cambiar el estado ni editar la factura de un cliente | 200 | `PUT /invoices/{id}/status` y `PATCH /invoices/{id}` → 404 |
+| API-H03 | El administrador no puede editar la factura de un cliente | 200 | `PATCH /invoices/{id}` → 404. Al 09-dic-2026 `PUT /invoices/{id}/status` ya responde 200 (lo cubre `07 Invoices`) |
 | API-H04 | Respuestas de denegación inconsistentes | Siempre 403 con token sin permiso | Cliente: `DELETE /brands/{id}` → 403, pero `DELETE /products/{id}` y `DELETE /categories/{id}` → 401 |
 | API-H05 | Formato de error distinto en el login | `{ "message": … }` como el resto | `POST /users/login` responde `{ "error": … }` (401 y 423) |
 | API-H06 | El producto no trae la marca y la categoría completas | `BrandResponse` con `slug`, `CategoryResponse` con `parent_id` | `brand` solo trae `id` y `name`; `category` no trae `parent_id` |
 | API-H07 | Facturas sin subtotal | `subtotal` numérico | Facturas de los datos de ejemplo con `subtotal: null` |
+| API-H08 | Código de creación distinto al contrato | 200, como declara el contrato | `POST /products`, `/favorites`, `/invoices` y `/messages/{id}/reply` → 201 |
+| API-H09 | Estado del PDF con código de error | 200 con `status` | `GET /invoices/{número}/download-pdf-status` de una factura nueva → 400 con `{ "status": "NOT_INITIATED" }` |
 
 ## Particularidades del entorno
 
