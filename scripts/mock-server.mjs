@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const collectionPath = fileURLToPath(new URL('../postman/Toolshop-API.postman_collection.json', import.meta.url));
+const collectionPath = fileURLToPath(new URL('../API Toolshop - Postman/postman/Suite-API-Toolshop.postman_collection.json', import.meta.url));
 
 function loadExamples() {
   const examples = [];

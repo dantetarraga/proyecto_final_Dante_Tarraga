@@ -36,7 +36,9 @@ proyecto_final_Dante_Tarraga/
 ├── allurerc.mjs                                     Módulo 2 · configuración del reporte Allure
 ├── scripts/metrics.mjs                              Módulo 2 · métricas de la última corrida
 ├── scripts/run-api.mjs, scripts/mock-server.mjs     Módulo 3 · corrida de Newman y mock local
-├── postman/                                         Módulo 3 · colección y environment de la API de Toolshop
+├── API Toolshop - Postman/                          Módulo 3 · pruebas de API de Toolshop con Postman, separadas de la suite web
+│   ├── postman/        Suite-API-Toolshop.postman_collection.json y Toolshop.postman_environment.json
+│   └── reportes/       runner-S29.png (Runner de Postman), visualization-S29.png y reporte-S29.md (carpeta Reporte)
 ├── .env.example                                     plantilla de variables de entorno
 └── test/                                            Módulo 2 · pruebas automatizadas
     ├── e2e/            specs: login.spec.ts, carrito.spec.ts, catalogo.spec.ts y checkout.spec.ts
@@ -173,37 +175,41 @@ La demo de PrestaShop crea una instancia temporal por visita y bloquea la config
 |---|---|
 | API bajo prueba | https://api.practicesoftwaretesting.com |
 | Contrato | Toolshop API 5.0.0 ([Swagger](https://api.practicesoftwaretesting.com/api/documentation)) |
-| Colección | `postman/Toolshop-API.postman_collection.json` (Postman v2.1) |
-| Environment | `postman/Toolshop.postman_environment.json` |
+| Colección | `API Toolshop - Postman/postman/Suite-API-Toolshop.postman_collection.json` (Postman v2.1) |
+| Environment | `API Toolshop - Postman/postman/Toolshop.postman_environment.json` (incluye `apiVersion` = 5.0.0) |
+| Reporte | [reporte-S29.md](API%20Toolshop%20-%20Postman/reportes/reporte-S29.md), [Runner de Postman](API%20Toolshop%20-%20Postman/reportes/runner-S29.png) y [Visualization](API%20Toolshop%20-%20Postman/reportes/visualization-S29.png) |
 | Matriz de acceso y hallazgos | [matriz-acceso-api.md](docs/matriz-acceso-api.md) |
 
 ### Estructura de la colección
 
 ```
 proyecto_final_Dante_Tarraga - Toolshop API
-├── 00 Reporte - iniciar    vacía el reporte de la corrida
-├── Flujos por API          10 requests repartidos en una carpeta por API del contrato
-│   ├── 01 Users            registrar usuario e iniciar sesión
-│   ├── 02 Brands           listar marcas
-│   ├── 03 Categories       árbol de categorías
-│   ├── 04 Products         listar productos y ver uno por id
-│   ├── 05 Carts            crear carrito
-│   ├── 06 Favorites        favoritos del cliente
-│   ├── 07 Invoices         facturas del cliente
-│   └── 08 Messages         enviar mensaje como cliente
+├── Flujos por API          las 8 APIs del contrato con todos sus requests (GET, POST, PUT, PATCH, DELETE y QUERY): 93 requests
+│   ├── 01 Users (18)       register, login, me, ver por id, PUT, PATCH, change-password, refresh, logout, listar,
+│   │                       buscar (GET y QUERY), forgot-password y DELETE
+│   ├── 02 Brands (10)      listar, crear, ver, PUT, PATCH, buscar (GET y QUERY), DELETE y la versión (/v1 → 404)
+│   ├── 03 Categories (11)  listar, árbol (GET y QUERY), crear, ver, PUT, PATCH, buscar (GET y QUERY) y DELETE
+│   ├── 04 Products (11)    listar (GET y QUERY), relacionados, crear, ver, PUT, PATCH, buscar (GET y QUERY) y DELETE
+│   ├── 05 Carts (10)       crear, agregar, cambiar cantidad, ver, quitar producto y DELETE
+│   ├── 06 Favorites (7)    marcar, listar, ver, duplicado (409) y DELETE
+│   ├── 07 Invoices (18)    crear (cliente e invitado), ver, estado y descarga del PDF, listar, buscar (GET y QUERY),
+│   │                       PUT, PATCH y cambio de estado por el administrador
+│   └── 08 Messages (8)     enviar (cliente e invitado), adjuntar archivo, listar, ver, responder y cambiar estado
 ├── Roles                   10 requests: Invitado (3), Cliente (4) y Administrador (3) según la matriz de acceso
 ├── Flujo encadenado        compra completa en 10 pasos, cada uno usa lo que guardó el anterior
 ├── Esquema
 │   ├── Endpoints           10 endpoints reales validados con JSON Schema del contrato
 │   └── Mocks               10 respuestas simuladas (ejemplos guardados)
-└── 99 Reporte - mostrar    muestra el reporte en la pestaña Visualization
+└── Reporte                 5 requests: login, 3 requests que anotan PASÓ/FALLÓ y el que muestra el reporte
 ```
 
-**Nombres.** Cada request sigue la convención `MÉTODO recurso – caso – código esperado`, por ejemplo `POST users register – Registrar usuario – 201` o `GET users – Cliente: listar usuarios – 401/403`. Así el reporte se entiende sin abrir la colección.
+**Nombres.** Cada request sigue la convención `MÉTODO recurso – caso – código esperado`, por ejemplo `POST users register – Registrar usuario – 201` o `GET users – Cliente: listar usuarios – 401/403`. Dentro de cada carpeta los requests van numerados en el orden en que se ejecutan. Así el reporte se entiende sin abrir la colección.
 
-**Sin intervención manual.** El script de la colección inicia sesión como administrador y registra un cliente nuevo cuando hace falta, y renueva los tokens antes de que venzan (duran 5 minutos). Cada carpeta guarda los ids que usan los requests siguientes. Cualquier carpeta se puede correr sola.
+**Sin intervención manual.** El script de la colección inicia sesión como administrador y registra un cliente nuevo cuando hace falta, y renueva los tokens antes de que venzan (duran 5 minutos). En `Flujos por API` cada carpeta recorre todos los requests de su API como un flujo: crea sus propios datos, guarda los ids que usan los requests siguientes y borra lo que creó al final. Los requests `QUERY` usan el método HTTP QUERY que declara el contrato (búsqueda con el filtro en el cuerpo). Cualquier carpeta se puede correr sola.
 
-**Mocks.** Cada request de `Esquema/Mocks` tiene un ejemplo guardado; el encabezado `x-mock-response-code` elige cuál devolver según el código de estado (por ejemplo, `POST /users/login` tiene un 401 y un 423), igual que un mock server de Postman. En Postman, `mockUrl` apunta al mock server creado desde la colección (`https://232105d1-6d44-49fb-a0a3-e66fa74b52ae.mock.pstmn.io`), así que la carpeta se corre con **Run** sin levantar nada. Con `npm run test:api`, `scripts/mock-server.mjs` sirve los mismos ejemplos en `http://localhost:3100` y reemplaza `mockUrl` solo durante esa corrida, para no depender de una cuenta de Postman. Para usar otro mock server, créalo desde la colección (**Mocks → Create mock server**, sin marcarlo como privado) y cambia `mockUrl` en el environment.
+**Versión de la API.** Toolshop no versiona por la URL: la versión del contrato (`apiVersion` = 5.0.0) vive en el environment. `02 Brands` comprueba que el environment la declara y que `GET /v1/brands` responde 404.
+
+**Mocks.** Cada request de `Esquema/Mocks` tiene un ejemplo guardado; el encabezado `x-mock-response-code` elige cuál devolver según el código de estado (por ejemplo, `POST /users/login` tiene un 401 y un 423), igual que un mock server de Postman. En Postman, `mockUrl` apunta al mock server creado desde la colección (`https://67edcaad-b14a-425c-928a-92326a832eb2.mock.pstmn.io`), así que la carpeta se corre con **Run** sin levantar nada. Con `npm run test:api`, `scripts/mock-server.mjs` sirve los mismos ejemplos en `http://localhost:3100` y reemplaza `mockUrl` solo durante esa corrida, para no depender de una cuenta de Postman. Para usar otro mock server, créalo desde la colección (**Mocks → Create mock server**, sin marcarlo como privado) y cambia `mockUrl` en el environment.
 
 ### Scripts
 
@@ -218,28 +224,31 @@ En la app de Postman: importa la colección y el environment, selecciona **Tools
 
 ### Reporte
 
-**En Postman.** Cada prueba se escribe con `check()` en lugar de `pm.test`: además de mostrarse en el Runner, anota `PASÓ` o `FALLÓ` en la variable de colección `report`, con el request, el código HTTP y el tiempo de respuesta. La carpeta `00 Reporte - iniciar` la vacía y `99 Reporte - mostrar` la presenta en la pestaña **Visualization**: resumen (pruebas, pasaron, fallaron y % de aprobación), una tabla con una fila por prueba y el texto listo para copiar. Si corres solo una carpeta en el Runner, incluye la 00 y la 99, o envía la 99 a mano al final.
+**En Postman.** La carpeta **Reporte** reproduce el ejemplo de la clase con 5 requests. El login vacía el reporte; ese request y los tres siguientes escriben sus pruebas con `check()` en lugar de `pm.test`, que además de mostrarse en el Runner anota `PASÓ` o `FALLÓ` en la variable de colección `report` con el request, el código HTTP y el tiempo de respuesta. El quinto request presenta el reporte en la pestaña **Visualization**: resumen (pruebas, pasaron, fallaron y % de aprobación), una tabla con una fila por prueba y el texto listo para copiar. El resto de la colección usa `pm.test`.
 
-**Con Newman.** `npm run test:api` agrega siempre las carpetas 00 y 99, aunque se pida una sola carpeta, y deja todo en `reports/api/` (no se versiona):
+**Con Newman.** `npm run test:api` deja la corrida completa en `reports/api/` (no se versiona). Cuando la corrida incluye la carpeta Reporte, además reescribe `API Toolshop - Postman/reportes/reporte-S29.md` (sí se versiona) con lo mismo que muestra Visualization.
 
 | Salida | Archivo |
 |---|---|
 | Terminal | Resumen de Newman (`cli`) |
-| Reporte de pruebas | `reports/api/reporte-pruebas.txt` (el mismo `PASÓ`/`FALLÓ` por prueba que Visualization) |
+| Corrida completa | `reports/api/reporte-pruebas.txt` (`PASÓ`/`FALLÓ` de todas las pruebas de la colección) |
 | HTML | `reports/api/toolshop-api-report.html` (newman-reporter-htmlextra) |
 | JUnit | `reports/api/junit.xml` |
+| Reporte de la clase | `API Toolshop - Postman/reportes/reporte-S29.md` (los 5 requests de la carpeta Reporte) |
 
-Última corrida: **52 requests, 108 aserciones, 0 fallidas**, 37 s. Newman muestra 55 requests porque también cuenta los 3 logins que hace el script de la colección. Evidencia: [resumen](docs/evidencias/API-01-reporte-newman-resumen.png) y [requests por carpeta](docs/evidencias/API-02-reporte-newman-requests.png).
+Última corrida (09-dic-2026): **138 requests, 285 aserciones, 0 fallidas**, 109 s. Newman muestra 141 requests porque también cuenta los 3 logins que hace el script de la colección. En el Runner de Postman (Cloud Agent): **285 de 285 pruebas**, 1 min 6 s ([captura](API%20Toolshop%20-%20Postman/reportes/runner-S29.png)). Reporte de la clase: [reporte-S29.md](API%20Toolshop%20-%20Postman/reportes/reporte-S29.md) y [Visualization](API%20Toolshop%20-%20Postman/reportes/visualization-S29.png). Reporte HTML de Newman: [resumen](docs/evidencias/API-01-reporte-newman-resumen.png).
 
 ### Checklist del entregable de API
 
 - [x] Colección con el nombre del proyecto
-- [x] Flujos por API: 8 carpetas, una por API del contrato, con 10 requests en total
+- [x] Flujos por API: las 8 APIs del contrato con todos sus requests (93 requests)
 - [x] Roles: 10 requests como invitado, cliente y administrador según la matriz de acceso
 - [x] Flujo encadenado: 10 pasos que corren de punta a punta sin intervención manual
 - [x] Esquema: 10 endpoints con JSON Schema y 10 mocks
-- [x] Reporte de la clase: `check()` anota cada resultado y la carpeta 99 lo muestra en Visualization
+- [x] Reporte de la clase: carpeta Reporte con 5 requests; `check()` anota cada resultado y el último lo muestra en Visualization
 - [x] Reporte de Newman: texto, HTML y JUnit
+- [x] Estructura `API Toolshop - Postman/postman` y `API Toolshop - Postman/reportes` separada de la suite web
+- [x] Versión de la API declarada en el environment (`apiVersion`)
 - [x] Requests nombrados `MÉTODO recurso – caso – código esperado`
 
 ## Entregables
@@ -260,7 +269,7 @@ En la app de Postman: importa la colección y el environment, selecciona **Tools
 | 3 | Casos del checkout v1 (9 casos y compra completa) | [casos-checkout-v1.md](docs/casos-checkout-v1.md) (captura del pedido: `docs/evidencias/CK-09-*.png`) |
 | Módulo 2 | **Suite con el flujo transaccional automatizado (data-driven)** | `test/` y `npm test` (evidencia: [pantalla principal del reporte](docs/evidencias/AUTO-01-reporte-suite-verde.png) y [pasos de CK-09-A con la captura del pedido](docs/evidencias/AUTO-02-reporte-checkout-pasos.png)) |
 | Módulo 2 | **Suite web completa con reporte de ejecución** (métricas, README, scripts y checklist) | [Suite web automatizada](#suite-web-automatizada-playwright) (evidencia: [resumen de Allure, 20 de 20](docs/evidencias/AUTO-03-allure-resumen.png)) |
-| Módulo 3 | **Colección de API en Postman** (flujos por API, roles, flujo encadenado, esquema con mocks y reporte) | [Pruebas de API](#pruebas-de-api-postman--newman) (evidencia: [reporte de Newman, 108 de 108](docs/evidencias/API-01-reporte-newman-resumen.png)) |
+| Módulo 3 | **Colección de API en Postman** (flujos por API, roles, flujo encadenado, esquema con mocks y reporte) | [Pruebas de API](#pruebas-de-api-postman--newman) (reporte: [API Toolshop - Postman/reportes/reporte-S29.md](API%20Toolshop%20-%20Postman/reportes/reporte-S29.md)) |
 
 ## Estado al 21-oct-2026
 
